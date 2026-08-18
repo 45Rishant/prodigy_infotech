@@ -1,44 +1,68 @@
-// Navbar
-let menu = document.querySelector('#menu-icon');
-let navbar = document.querySelector('.navbar');
+let timer;
+let startTime;
+let elapsedTime = 0;
+let running = false;
+let lapNumber = 0;
 
-menu.onclick = () => {
-    navbar.classList.toggle('active');
+const display = document.getElementById('display');
+const startStopBtn = document.getElementById('startStopBtn');
+const resetBtn = document.getElementById('resetBtn');
+const lapBtn = document.getElementById('lapBtn');
+const lapsList = document.getElementById('lapsList');
+
+function formatTime(ms) {
+    let date = new Date(ms);
+    let minutes = String(date.getUTCMinutes()).padStart(2, '0');
+    let seconds = String(date.getUTCSeconds()).padStart(2, '0');
+    let milliseconds = String(Math.floor(date.getUTCMilliseconds() / 10)).padStart(2, '0');
+    return `${minutes}:${seconds}:${milliseconds}`;
 }
 
-window.onscroll = () => {
-    navbar.classList.remove('active');
+function updateDisplay(time) {
+    display.textContent = formatTime(time);
 }
 
-// Dark Mode
-let darkmode = document.querySelector('#darkmode');
-
-// Set dark mode as default
-document.body.classList.add('active');
-darkmode.classList.replace('bx-moon', 'bx-sun');
-
-darkmode.onclick = () => {
-    if (darkmode.classList.contains('bx-sun')) {
-        darkmode.classList.replace('bx-sun', 'bx-moon');
-        document.body.classList.remove('active');
+function startStop() {
+    if (running) {
+        clearInterval(timer);
+        elapsedTime += Date.now() - startTime;
+        startStopBtn.textContent = 'Start';
     } else {
-        darkmode.classList.replace('bx-moon', 'bx-sun');
-        document.body.classList.add('active');
+        startTime = Date.now();
+        timer = setInterval(() => {
+            updateDisplay(Date.now() - startTime + elapsedTime);
+        }, 10);
+        startStopBtn.textContent = 'Stop';
+    }
+    running = !running;
+}
+
+function reset() {
+    clearInterval(timer);
+    elapsedTime = 0;
+    running = false;
+    startStopBtn.textContent = 'Start';
+    updateDisplay(elapsedTime);
+    lapsList.innerHTML = '';
+    lapNumber = 0;
+}
+
+function addLap() {
+    if (running) {
+        if (lapNumber < 10) {
+            lapNumber++;
+            let lapTime = formatTime(Date.now() - startTime + elapsedTime);
+            let lapElement = document.createElement('li');
+            lapElement.textContent = `Lap ${lapNumber}: ${lapTime}`;
+            lapsList.appendChild(lapElement);
+        } else {
+            alert('Maximum of 10 laps reached.');
+        }
     }
 }
 
-// Scroll Reveal
-const sr = ScrollReveal({
-    origin: 'top',
-    distance: '40px',
-    duration: 2000,
-    reset: true
-});
+startStopBtn.addEventListener('click', startStop);
+resetBtn.addEventListener('click', reset);
+lapBtn.addEventListener('click', addLap);
 
-sr.reveal(`.home-text, .home-img,
-            .about-img, .about-text,
-            .box, .s-box,
-            .btn, .connect-text,
-            .contact-box`, {
-    interval: 200
-});
+updateDisplay(elapsedTime);
